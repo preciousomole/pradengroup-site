@@ -39,6 +39,17 @@ main{flex:1;display:flex;align-items:center;justify-content:center;padding:28px 
 <footer>Praden Hub · RC - 10024514</footer>
 <script>
 const ENDPOINT = 'https://script.google.com/macros/s/AKfycbyYMNoJiGy765QJ0jgHnIpGqiEylMQdJ-s8W9nifEpR-JnZuXAVYciX3WHI_NaVKKa8/exec';
+
+function getData(url) {
+  return fetch(url).then((r) => r.text()).then((t) => JSON.parse(t)).catch(() => new Promise((res, rej) => {
+    const name = 'ph_cb_' + Math.random().toString(36).slice(2), s = document.createElement('script');
+    const done = () => { delete window[name]; s.remove(); };
+    window[name] = (d) => { done(); res(d); };
+    s.onerror = () => { done(); rej(new Error('The meeting service could not be reached from this browser.')); };
+    s.src = url + (url.indexOf('?') < 0 ? '?' : '&') + 'callback=' + name;
+    document.head.appendChild(s);
+  }));
+}
 let tries = 0;
 const code = new URLSearchParams(location.search).get('c') || '';
 const card = document.getElementById('card');
@@ -48,8 +59,7 @@ function show(h) { card.innerHTML = h; }
 function check() {
   if (!code) return show('<h1 style="font-size:30px">This link is missing its code</h1><p class="lede">Please open the link from your confirmation email.</p>');
   if (ENDPOINT.indexOf('PASTE_') === 0) return show('<h1 style="font-size:30px">Meetings are being set up</h1><p class="lede">Please check back soon.</p>');
-  fetch(ENDPOINT + '?action=join&c=' + encodeURIComponent(code)).then((r) => r.text()).then((t) => {
-    let d; try { d = JSON.parse(t); } catch (e) { throw new Error('The meeting service sent an unexpected reply: ' + t.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 160)); }
+  getData(ENDPOINT + '?action=join&c=' + encodeURIComponent(code)).then((d) => {
     if (!d.ok) return show('<h1 style="font-size:30px">We can’t open this meeting</h1><p class="lede">' + esc(d.error) + '</p><a class="btn" href="/book/">Book a new time</a>');
     const top = '<h1 style="font-size:32px">' + esc(d.title) + '</h1><p class="lede">' + when(d.start) + ' (your time) · ' + (d.minutes >= 60 ? Math.round(d.minutes / 60) + ' hours' : d.minutes + ' minutes') + '</p>';
     if (!d.ready) { show(top + '<p class="lede">Hi ' + esc(d.name.split(' ')[0]) + ', your room opens at <b>' + new Date(d.opensAt).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' }) + '</b>. Keep this page open and it will be ready for you.</p>'); setTimeout(check, 30000); return; }

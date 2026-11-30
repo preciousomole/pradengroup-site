@@ -76,6 +76,16 @@ textarea{min-height:90px;resize:vertical}
 </main>
 <footer>Praden Hub · RC - 10024514 · <a href="mailto:info@pradengroup.co">info@pradengroup.co</a></footer>
 <script>
+function getData(url) {
+  return fetch(url).then((r) => r.text()).then((t) => JSON.parse(t)).catch(() => new Promise((res, rej) => {
+    const name = 'ph_cb_' + Math.random().toString(36).slice(2), s = document.createElement('script');
+    const done = () => { delete window[name]; s.remove(); };
+    window[name] = (d) => { done(); res(d); };
+    s.onerror = () => { done(); rej(new Error('The meeting service could not be reached from this browser.')); };
+    s.src = url + (url.indexOf('?') < 0 ? '?' : '&') + 'callback=' + name;
+    document.head.appendChild(s);
+  }));
+}
 const ENDPOINT = 'https://script.google.com/macros/s/AKfycbyYMNoJiGy765QJ0jgHnIpGqiEylMQdJ-s8W9nifEpR-JnZuXAVYciX3WHI_NaVKKa8/exec';
 const $ = (s) => document.querySelector(s), $$ = (s) => [...document.querySelectorAll(s)];
 const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
@@ -90,7 +100,7 @@ function pickType(t) {
   $('#tzline').textContent = 'Times are shown in your time zone (' + tz.replace(/_/g, ' ') + ').';
   $('#days').innerHTML = ''; $('#times').innerHTML = ''; $('#slotmsg').textContent = 'Loading available times…';
   if (ENDPOINT.indexOf('PASTE_') === 0) { $('#slotmsg').textContent = 'Booking is being connected. Please email info@pradengroup.co for now.'; return; }
-  fetch(ENDPOINT + '?action=slots&type=' + t).then((r) => r.json()).then((d) => {
+  getData(ENDPOINT + '?action=slots&type=' + t).then((d) => {
     if (!d.ok) throw new Error(d.error);
     slots = d.slots.map((s) => new Date(s));
     if (!slots.length) { $('#slotmsg').textContent = 'No times are free in the next three weeks. Please email info@pradengroup.co.'; return; }
