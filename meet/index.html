@@ -59,7 +59,7 @@ function show(h) { card.innerHTML = h; }
 function check() {
   if (!code) return show('<h1 style="font-size:30px">This link is missing its code</h1><p class="lede">Please open the link from your confirmation email.</p>');
   if (ENDPOINT.indexOf('PASTE_') === 0) return show('<h1 style="font-size:30px">Meetings are being set up</h1><p class="lede">Please check back soon.</p>');
-  getData(ENDPOINT + '?action=join&c=' + encodeURIComponent(code)).then((d) => {
+  getData(ENDPOINT + '?action=join&code=' + encodeURIComponent(code)).then((d) => {
     if (!d.ok) return show('<h1 style="font-size:30px">We can’t open this meeting</h1><p class="lede">' + esc(d.error) + '</p><a class="btn" href="/book/">Book a new time</a>');
     const top = '<h1 style="font-size:32px">' + esc(d.title) + '</h1><p class="lede">' + when(d.start) + ' (your time) · ' + (d.minutes >= 60 ? Math.round(d.minutes / 60) + ' hours' : d.minutes + ' minutes') + '</p>';
     if (!d.ready) { show(top + '<p class="lede">Hi ' + esc(d.name.split(' ')[0]) + ', your room opens at <b>' + new Date(d.opensAt).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' }) + '</b>. Keep this page open and it will be ready for you.</p>'); setTimeout(check, 30000); return; }
