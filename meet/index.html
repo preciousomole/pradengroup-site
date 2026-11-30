@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Your Praden Hub meeting</title><meta name="description" content="Private meeting room for Praden Hub calls and trainings."><meta name="robots" content="noindex, nofollow">
+<link rel="icon" href="/favicon.ico" sizes="any"><link rel="icon" type="image/png" sizes="32x32" href="/images/favicon-32.png"><link rel="apple-touch-icon" href="/images/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-6NN9G5T10N"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-6NN9G5T10N');</script>
+<style>
+:root{--bg:#F5F8F6;--surface:#FFFFFF;--ink:#12202F;--soft:#3E4B59;--line:#D9E3DD;--mint:#E6F2EB;--green:#1F6E56;--forest:#163F35;--sun:#F2B84B;--danger:#A23B2E;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--bg:#0B1512;--surface:#13221D;--ink:#E6EEE9;--soft:#A7B6AE;--line:#243630;--mint:#183A2F;--green:#5CCB95;--forest:#0B1512;--danger:#F08A7A;color-scheme:dark}}
+*,*::before,*::after{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:Figtree,system-ui,sans-serif}
+a{color:var(--green)}
+header{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:16px clamp(16px,4vw,40px);border-bottom:1px solid var(--line);background:var(--surface)}
+header img{height:40px;width:auto} .logo-dark{display:none} @media (prefers-color-scheme:dark){.logo-light{display:none}.logo-dark{display:block}}
+h1,h2{font-family:'Bricolage Grotesque',Figtree,sans-serif;letter-spacing:-.02em;margin:0}
+h1{font-size:clamp(32px,6vw,52px);line-height:1.05} h2{font-size:22px}
+.lede{font-size:18px;line-height:1.55;color:var(--soft);max-width:60ch;margin:0}
+button{font:inherit;cursor:pointer}
+button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--sun);outline-offset:3px}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:52px;padding:0 24px;border-radius:14px;border:0;background:var(--green);color:#fff;font-weight:700;font-size:17px;text-decoration:none}
+@media (prefers-color-scheme:dark){.btn{color:#0B1512}}
+.btn[disabled]{opacity:.5;cursor:not-allowed}
+footer{padding:28px;text-align:center;color:var(--soft);font-size:14px}
+</style>
+<style>
+html,body{height:100%}
+body{display:flex;flex-direction:column}
+main{flex:1;display:flex;align-items:center;justify-content:center;padding:28px 16px}
+.card{max-width:520px;width:100%;background:var(--surface);border:1px solid var(--line);border-radius:22px;padding:28px;display:flex;flex-direction:column;gap:14px;text-align:center}
+.card .lede{margin:0 auto}
+#room{position:fixed;inset:0;background:#000;display:none}
+#room.on{display:block}
+</style></head><body>
+<header><a href="/" aria-label="Praden Hub home"><img class="logo-light" src="/images/praden-hub-logo.svg" alt="Praden Hub"><img class="logo-dark" src="/images/praden-hub-logo-dark.svg" alt="" aria-hidden="true"></a><span>Private meeting</span></header>
+<main><div class="card" id="card" role="status"><h1 style="font-size:32px">Checking your link…</h1></div></main>
+<div id="room"></div>
+<footer>Praden Hub · RC - 10024514</footer>
+<script>
+const ENDPOINT = 'https://script.google.com/macros/s/AKfycbyYMNoJiGy765QJ0jgHnIpGqiEylMQdJ-s8W9nifEpR-JnZuXAVYciX3WHI_NaVKKa8/exec';
+const code = new URLSearchParams(location.search).get('c') || '';
+const card = document.getElementById('card');
+const esc = (s) => String(s).replace(/[<>&"]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]));
+const when = (iso) => new Date(iso).toLocaleString(undefined, { weekday: 'long', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit' });
+function show(h) { card.innerHTML = h; }
+function check() {
+  if (!code) return show('<h1 style="font-size:30px">This link is missing its code</h1><p class="lede">Please open the link from your confirmation email.</p>');
+  if (ENDPOINT.indexOf('PASTE_') === 0) return show('<h1 style="font-size:30px">Meetings are being set up</h1><p class="lede">Please check back soon.</p>');
+  fetch(ENDPOINT + '?action=join&c=' + encodeURIComponent(code)).then((r) => r.json()).then((d) => {
+    if (!d.ok) return show('<h1 style="font-size:30px">We can’t open this meeting</h1><p class="lede">' + esc(d.error) + '</p><a class="btn" href="/book/">Book a new time</a>');
+    const top = '<h1 style="font-size:32px">' + esc(d.title) + '</h1><p class="lede">' + when(d.start) + ' (your time) · ' + (d.minutes >= 60 ? Math.round(d.minutes / 60) + ' hours' : d.minutes + ' minutes') + '</p>';
+    if (!d.ready) { show(top + '<p class="lede">Hi ' + esc(d.name.split(' ')[0]) + ', your room opens at <b>' + new Date(d.opensAt).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' }) + '</b>. Keep this page open and it will be ready for you.</p>'); setTimeout(check, 30000); return; }
+    show(top + '<p class="lede">Hi ' + esc(d.name.split(' ')[0]) + '. ' + (d.host ? 'You’re the host. The lobby turns on when you join, so you let each guest in.' : 'When you join, you’ll wait in a short lobby until Precious lets you in.') + ' Allow your camera and microphone when your browser asks.</p><button class="btn" id="join">Join now</button>');
+    document.getElementById('join').addEventListener('click', () => start(d));
+  }).catch(() => show('<h1 style="font-size:30px">Connection problem</h1><p class="lede">Please check your internet and refresh this page.</p>'));
+}
+function start(d) {
+  const s = document.createElement('script');
+  s.src = 'https://8x8.vc/' + d.appId + '/external_api.js';
+  s.onload = () => {
+    const room = document.getElementById('room'); room.classList.add('on');
+    const api = new JitsiMeetExternalAPI('8x8.vc', { roomName: d.appId + '/' + d.room, jwt: d.jwt, parentNode: room, width: '100%', height: '100%',
+      userInfo: { displayName: d.name }, configOverwrite: { prejoinPageEnabled: true, disableDeepLinking: true } });
+    if (d.host) api.addListener('videoConferenceJoined', () => api.executeCommand('toggleLobby', true));
+    api.addListener('readyToClose', () => { room.classList.remove('on'); room.innerHTML = ''; show('<h1 style="font-size:32px">Thank you</h1><p class="lede">Your call has ended. We’ll be in touch.</p>'); });
+    if (window.gtag) gtag('event', 'meeting_joined', { host: d.host });
+  };
+  s.onerror = () => show('<h1 style="font-size:30px">The meeting couldn’t load</h1><p class="lede">Please refresh and try again.</p>');
+  document.head.appendChild(s);
+}
+check();
+</script></body></html>
