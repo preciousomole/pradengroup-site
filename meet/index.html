@@ -39,6 +39,7 @@ main{flex:1;display:flex;align-items:center;justify-content:center;padding:28px 
 <footer>Praden Hub · RC - 10024514</footer>
 <script>
 const ENDPOINT = 'https://script.google.com/macros/s/AKfycbyYMNoJiGy765QJ0jgHnIpGqiEylMQdJ-s8W9nifEpR-JnZuXAVYciX3WHI_NaVKKa8/exec';
+let tries = 0;
 const code = new URLSearchParams(location.search).get('c') || '';
 const card = document.getElementById('card');
 const esc = (s) => String(s).replace(/[<>&"]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]));
@@ -47,13 +48,14 @@ function show(h) { card.innerHTML = h; }
 function check() {
   if (!code) return show('<h1 style="font-size:30px">This link is missing its code</h1><p class="lede">Please open the link from your confirmation email.</p>');
   if (ENDPOINT.indexOf('PASTE_') === 0) return show('<h1 style="font-size:30px">Meetings are being set up</h1><p class="lede">Please check back soon.</p>');
-  fetch(ENDPOINT + '?action=join&c=' + encodeURIComponent(code)).then((r) => r.json()).then((d) => {
+  fetch(ENDPOINT + '?action=join&c=' + encodeURIComponent(code)).then((r) => r.text()).then((t) => {
+    let d; try { d = JSON.parse(t); } catch (e) { throw new Error('The meeting service sent an unexpected reply: ' + t.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 160)); }
     if (!d.ok) return show('<h1 style="font-size:30px">We can’t open this meeting</h1><p class="lede">' + esc(d.error) + '</p><a class="btn" href="/book/">Book a new time</a>');
     const top = '<h1 style="font-size:32px">' + esc(d.title) + '</h1><p class="lede">' + when(d.start) + ' (your time) · ' + (d.minutes >= 60 ? Math.round(d.minutes / 60) + ' hours' : d.minutes + ' minutes') + '</p>';
     if (!d.ready) { show(top + '<p class="lede">Hi ' + esc(d.name.split(' ')[0]) + ', your room opens at <b>' + new Date(d.opensAt).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' }) + '</b>. Keep this page open and it will be ready for you.</p>'); setTimeout(check, 30000); return; }
     show(top + '<p class="lede">Hi ' + esc(d.name.split(' ')[0]) + '. ' + (d.host ? 'You’re the host. The lobby turns on when you join, so you let each guest in.' : 'When you join, you’ll wait in a short lobby until Precious lets you in.') + ' Allow your camera and microphone when your browser asks.</p><button class="btn" id="join">Join now</button>');
     document.getElementById('join').addEventListener('click', () => start(d));
-  }).catch(() => show('<h1 style="font-size:30px">Connection problem</h1><p class="lede">Please check your internet and refresh this page.</p>'));
+  }).catch((x) => { tries++; if (tries < 2) { setTimeout(check, 2000); return; } show('<h1 style="font-size:30px">We couldn’t reach the meeting service</h1><p class="lede">Please refresh this page. If it keeps happening, send us this detail:</p><p class="lede" style="font-size:14px;word-break:break-word">' + esc((x && x.message) || x) + '</p>'); });
 }
 function start(d) {
   const s = document.createElement('script');
