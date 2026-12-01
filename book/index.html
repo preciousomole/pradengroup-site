@@ -140,4 +140,5 @@ $('#f').addEventListener('submit', (e) => {
     }).catch((x) => { err.textContent = (x && x.message) || 'Something went wrong. Please try again.'; $('#go').disabled = false; $('#go').textContent = 'Confirm booking'; });
 });
 const want = new URLSearchParams(location.search).get('type'); if (want === 'employer' || want === 'preinterview') pickType(want);
-</script></body></html>
+</script><script src="/js/christmas.js" defer></script>
+</body></html>
